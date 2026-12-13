@@ -7,9 +7,12 @@ const { redactSecretPath } = require('../utils/secretPath');
 // Champs à masquer dans les logs (RGPD, PCI DSS, etc.)
 // `answer` et `securityAnswer` ajoutés le 2026-11-04 : la réponse de sécurité
 // voyage dans le corps de `/transfer-claims/claim` et de `/transactions/confirm`.
+// `phone` ajouté le 2026-12-12 : le numéro d'un TIERS voyage dans le corps de
+// `/payout-recipients/verify` ; le masquage par valeur (`logRedaction`) ne
+// reconnaît que la forme compacte `+225…`, pas « +225 07 00 … » avec espaces.
 const SENSITIVE_FIELDS = [
   'password', 'cardNumber', 'cvc', 'securityCode', 'token', 'code', 'otp',
-  'answer', 'securityAnswer',
+  'answer', 'securityAnswer', 'phone',
 ];
 
 // Fonction récursive qui masque les champs sensibles dans les objets imbriqués

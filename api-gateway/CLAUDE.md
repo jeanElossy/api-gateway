@@ -149,6 +149,10 @@ Architecture complète : [`../../.claude/context/redis.md`](../../.claude/contex
 
 Contrat : [`../../docs/architecture/service-control.md`](../../docs/architecture/service-control.md). La passerelle ne décide rien : `src/services/serviceControlRelay.js` (1) transmet à Tx-Core les en-têtes `X-App-*` validés, (2) fait ignorer au disjoncteur les refus délibérés (`X-PayNoval-Service-Control`) — sans cela, cinq 503 de maintenance coupaient tout Tx-Core, relais des webhooks compris —, (3) relaie les erreurs de Tx-Core **avec leur `code`** (`sendProxyError` le perdait, `LIMIT_*` compris) et les refus du backend pendant le contrôle d'éligibilité. `/api/v1/app/status` et `/api/v1/status/public` sont en `OPEN_EXACT`, limiteur `gw-service-status`. Garde : `test/serviceControl/edgeRelay.test.js`.
 
+### Nom du titulaire avant l'envoi (2026-12-12)
+
+`POST /api/v1/payout-recipients/verify` `{ rail, provider, phone }` — relais vers Tx-Core, qui décide de tout (périmètre, opérateur, mode du compte, masquage « AWA K. », plafond de 20 / heure / compte). Ici : `protect` (JWT OBLIGATOIRE, la route n'est ni dans `OPEN_PREFIX` ni dans `OPEN_EXACT`), plafond de bord par compte `gw-payout-recipient-verify` (30 / heure, `PAYOUT_RECIPIENT_VERIFY_RATE_LIMIT`), relais par `appelerTxCore` (le JWT est retransmis : Tx-Core exige une identité PROUVÉE et refuse `relayerVers`, qui n'assert que `x-user-id`), listes FERMÉES en entrée et en sortie et codes d'erreur relayés (`src/services/payoutRecipientRelay.js`), `phone` masqué dans le journal verbeux. Garde : `test/payoutRecipients.test.js`.
+
 ## Conventions
 
 - Architecture en couches : routes → controllers → services → models. Les routes ne contiennent aucune logique métier, les controllers restent minces.

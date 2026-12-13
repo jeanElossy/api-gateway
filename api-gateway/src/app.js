@@ -1643,6 +1643,14 @@ app.use("/api/v1/sandbox", require("../routes/sandbox"));
 app.use("/api/v1/transfer-claims", require("../routes/transferClaims"));
 
 /**
+ * Nom du titulaire d'un numéro, vérifié chez l'opérateur et montré MASQUÉ à
+ * l'expéditeur avant l'envoi (2026-12-12) — relayé à Tx-Core, qui décide.
+ * JWT OBLIGATOIRE : absent de `OPEN_PREFIX` et d'`OPEN_EXACT`. Plafond de bord
+ * par compte (`gw-payout-recipient-verify`).
+ */
+app.use("/api/v1/payout-recipients", require("../routes/payoutRecipients"));
+
+/**
  * IMPORTANT :
  * Ancienne route native supprimée :
  *
