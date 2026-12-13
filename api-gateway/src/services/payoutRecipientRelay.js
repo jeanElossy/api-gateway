@@ -35,6 +35,21 @@ const MAX_MASKED_NAME_LENGTH = 64;
 const VERIFY_REASONS = Object.freeze(["UNSUPPORTED", "NOT_FOUND", "UNAVAILABLE"]);
 
 /**
+ * Ticket de vérification signé par Tx-Core (2026-12-13) : relayé tel quel,
+ * mais seulement s'il a EXACTEMENT la forme émise (aucune donnée personnelle,
+ * `v1.<ISSUE>.<expiration ms>.<signature>`). La passerelle ne sait pas le
+ * vérifier et n'en a pas besoin : Tx-Core le relit à l'initiation.
+ */
+const VERIFICATION_TICKET_PATTERN = /^v1\.(FOUND|NOT_FOUND|UNSUPPORTED|UNAVAILABLE)\.\d{13}\.[A-Za-z0-9_-]{43}$/;
+
+function withTicket(out, body) {
+  const ticket = body.verificationTicket;
+  return typeof ticket === "string" && VERIFICATION_TICKET_PATTERN.test(ticket)
+    ? { ...out, verificationTicket: ticket }
+    : out;
+}
+
+/**
  * Plafond de BORD : un garde-fou de volume, au-dessus de la règle de Tx-Core
  * (20 / heure / compte), qui reste l'autorité — c'est d'elle que vient, en
  * temps normal, le refus `RECIPIENT_VERIFY_RATE_LIMITED`.
@@ -71,11 +86,11 @@ function pickVerifyResponse(body) {
   if (body.verified === true) {
     const name = body.holderNameMasked;
     if (typeof name !== "string" || !name.trim() || name.length > MAX_MASKED_NAME_LENGTH) return null;
-    return { success: true, verified: true, holderNameMasked: name };
+    return withTicket({ success: true, verified: true, holderNameMasked: name }, body);
   }
 
   if (body.verified === false && VERIFY_REASONS.includes(body.reason)) {
-    return { success: true, verified: false, reason: body.reason };
+    return withTicket({ success: true, verified: false, reason: body.reason }, body);
   }
 
   return null;

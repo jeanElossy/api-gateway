@@ -254,6 +254,13 @@ const txMetaSchema = {
   quoteId: Joi.string().max(128).optional(),
 
   promoCode: Joi.string().trim().max(40).optional(),
+  /**
+   * Ticket de vérification du titulaire, émis et signé par Tx-Core
+   * (2026-12-13). Sans déclaration, `stripUnknown` le retirait en silence et
+   * Tx-Core revérifiait le numéro à chaque envoi. Forme bornée ici (aucune
+   * donnée personnelle, jeu de caractères fermé) ; c'est Tx-Core qui le juge.
+   */
+  recipientVerificationTicket: Joi.string().max(128).pattern(/^[A-Za-z0-9._-]+$/).optional(),
   pricingId: Joi.string().max(128).optional(),
   pricingLockId: Joi.string().max(128).optional(),
   lockId: Joi.string().max(128).optional(),
