@@ -40,7 +40,17 @@ const allowedFlows = require("../tools/allowedFlows");
 const PROVIDERS = ["paynoval", "mobilemoney", "visa_direct", "card"];
 
 /** Opérateurs du rail mobile money — des prestataires, pas des rails. */
-const MOBILEMONEY_OPERATORS = ["orange", "mtn", "moov", "wave"];
+/**
+ * Opérateurs mobile money acceptés à l'initiation — MÊME catalogue que Tx-Core
+ * (`api-paynoval/src/providers/monerails/monerailsRules.js`,
+ * `MOBILE_MONEY_OPERATOR_CATALOG`, zone XOF ouverte le 2026-12-15). Le pays de
+ * chaque opérateur est contrôlé par Tx-Core (`COUNTRY_RULES`), pas ici.
+ */
+const MOBILEMONEY_OPERATORS = Object.freeze([
+  "orange", "mtn", "moov", "wave", "djamo",
+  "free", "emoney", "celtiis", "coris", "tmoney",
+  "airtel", "amanata", "nita", "zamani",
+]);
 
 /**
  * Opérateur du rail carte, tel que le téléphone le déclare au devis ET à
@@ -75,7 +85,7 @@ function normalizeRailLike(v) {
 
   if (["stripe", "visa_direct", "card"].includes(s)) return "card";
 
-  if (["wave", "orange", "mtn", "moov", "flutterwave"].includes(s)) {
+  if (MOBILEMONEY_OPERATORS.includes(s) || s === "flutterwave") {
     return "mobilemoney";
   }
 
@@ -751,3 +761,4 @@ function validateTransaction(action) {
 }
 
 module.exports = validateTransaction;
+module.exports.MOBILEMONEY_OPERATORS = MOBILEMONEY_OPERATORS;
