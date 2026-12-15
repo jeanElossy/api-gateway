@@ -108,7 +108,16 @@ function normalizeRail(v) {
  * rails, et le rail interne PayNoval ne reçoit aucun rappel externe.
  */
 const RAILS = Object.freeze({
-  mobilemoney: Object.freeze(["wave", "orange", "mtn", "moov"]),
+  /**
+   * `monerails` SEUL (2026-12-14) : l'agrégateur exécute TOUT le mobile money
+   * réel (Orange, MTN, Moov, Wave) ; PayNoval n'a aucun contrat direct avec un
+   * opérateur, et TX Core n'a plus d'adaptateur par opérateur. Un rappel
+   * annoncé au nom d'un opérateur est donc refusé (404), jamais relayé.
+   * Les rappels arrivent sur `/api/v1/provider-webhooks/mobilemoney/monerails`,
+   * signés par `Monerail-Signature`, transmis tels quels avec le corps brut ;
+   * TX Core vérifie la signature PUIS relit l'opération chez Monerails.
+   */
+  mobilemoney: Object.freeze(["monerails"]),
   card: Object.freeze(["visa_direct"]),
 });
 
