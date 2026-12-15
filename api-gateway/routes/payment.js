@@ -7,7 +7,8 @@ const router = express.Router();
 const refuseRawCardData = require("../src/middlewares/refuseRawCardData");
 const validatePayment = require("../src/middlewares/validatePayment");
 const { publicCollectionLimiter } = require("../src/middlewares/rateLimit");
-const { handlePayment } = require("../controllers/paymentController");
+const { handlePayment, handleGuestPayerCode } = require("../controllers/paymentController");
+const { validateGuestPayerCode } = require("../src/middlewares/validatePayerCode");
 
 /**
  * POST /api/v1/pay — contribution à une cagnotte depuis un lien public.
@@ -49,6 +50,24 @@ router.post(
   refuseRawCardData,
   validatePayment,
   handlePayment
+);
+
+/**
+ * Code du payeur invité (2026-12-14) — `POST /api/v1/pay/collections/:reference/payer-code`
+ * et `/payer-code-resend`. Même limiteur public par adresse ; Tx-Core plafonne en
+ * plus par encaissement. Voir `handleGuestPayerCode`.
+ */
+router.post(
+  "/collections/:reference/payer-code",
+  publicCollectionLimiter,
+  validateGuestPayerCode({ withOtp: true }),
+  handleGuestPayerCode("payer-code")
+);
+router.post(
+  "/collections/:reference/payer-code-resend",
+  publicCollectionLimiter,
+  validateGuestPayerCode({ withOtp: false }),
+  handleGuestPayerCode("payer-code-resend")
 );
 
 module.exports = router;
