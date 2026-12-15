@@ -276,9 +276,26 @@ test("la table des rails est close et alignée sur le périmètre produit", () =
 
   assert.deepEqual(
     [...RAILS.mobilemoney].sort(),
-    ["moov", "mtn", "orange", "wave"],
-    "Doit rester aligné sur `MOBILEMONEY_PROVIDERS` de providerRegistry.js."
+    ["monerails", "moov", "mtn", "orange", "wave"],
+    "Doit rester aligné sur les adaptateurs mobile money de TX Core " +
+      "(dont `monerails`, l'agrégateur du mobile money réel depuis le 2026-12-14)."
   );
 
   assert.deepEqual([...RAILS.card], ["visa_direct"]);
 });
+
+test("Monerails : l'en-tête Monerail-Signature traverse, intact, vers TX Core", () => {
+  const sortants = construireEnTetes(
+    requete({
+      "monerail-signature": "t=1765700000,v1=abc123",
+      "content-type": "application/json",
+      "x-internal-token": "forge",
+    }),
+    { rail: "mobilemoney", provider: "monerails" }
+  );
+
+  assert.equal(sortants["monerail-signature"], "t=1765700000,v1=abc123");
+  assert.equal(sortants["x-webhook-provider"], "monerails");
+  assert.notEqual(sortants["x-internal-token"], "forge", "jeton interne jamais repris de l'appelant");
+});
+
