@@ -275,10 +275,10 @@ test("la table des rails est close et alignée sur le périmètre produit", () =
   );
 
   assert.deepEqual(
-    [...RAILS.mobilemoney].sort(),
-    ["monerails", "moov", "mtn", "orange", "wave"],
-    "Doit rester aligné sur les adaptateurs mobile money de TX Core " +
-      "(dont `monerails`, l'agrégateur du mobile money réel depuis le 2026-12-14)."
+    [...RAILS.mobilemoney],
+    ["monerails"],
+    "Le mobile money réel passe UNIQUEMENT par l'agrégateur Monerails (2026-12-14) : " +
+      "aucun opérateur n'envoie de rappel en direct, TX Core n'a plus d'adaptateur par opérateur."
   );
 
   assert.deepEqual([...RAILS.card], ["visa_direct"]);
