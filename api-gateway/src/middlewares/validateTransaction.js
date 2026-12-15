@@ -261,6 +261,13 @@ const txMetaSchema = {
    * donnée personnelle, jeu de caractères fermé) ; c'est Tx-Core qui le juge.
    */
   recipientVerificationTicket: Joi.string().max(128).pattern(/^[A-Za-z0-9._-]+$/).optional(),
+  /**
+   * Confirmation du PREMIER envoi vers un numéro jamais payé (garde-fou de
+   * Tx-Core du 2026-12-15 : `428 NEW_RECIPIENT_CONFIRMATION_REQUIRED` tant
+   * qu'elle manque). Sans déclaration, `stripUnknown` la retirerait en silence
+   * et l'expéditeur ne pourrait JAMAIS confirmer. Booléen strict.
+   */
+  newRecipientAcknowledged: Joi.boolean().strict().optional(),
   pricingId: Joi.string().max(128).optional(),
   pricingLockId: Joi.string().max(128).optional(),
   lockId: Joi.string().max(128).optional(),

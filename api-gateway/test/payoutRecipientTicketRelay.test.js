@@ -97,3 +97,17 @@ test("initiation sans ticket : inchangée", async () => {
   assert.equal(refused, undefined);
   assert.equal(forwarded.recipientVerificationTicket, undefined);
 });
+
+/* Garde-fou « nouveau numéro » de Tx-Core (2026-12-15) */
+
+test("initiation : la confirmation du premier envoi survit à la validation (booléen strict)", async () => {
+  const ok = await runInitiate(transferToMobileMoney({ newRecipientAcknowledged: true, recipientName: "Awa Koné" }));
+  assert.equal(ok.forwarded.newRecipientAcknowledged, true);
+  assert.equal(ok.forwarded.recipientName, "Awa Koné");
+
+  const asString = await runInitiate(transferToMobileMoney({ newRecipientAcknowledged: "true" }));
+  assert.equal(asString.refused, 400, "« true » en texte n'est pas une confirmation");
+
+  const absent = await runInitiate(transferToMobileMoney());
+  assert.equal(absent.forwarded.newRecipientAcknowledged, undefined);
+});
