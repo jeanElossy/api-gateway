@@ -1403,6 +1403,17 @@ const OPEN_PREFIX = [
   "/api/v1/transfer-claims",
 
   /**
+   * Paiement d'un INVITÉ à une cagnotte (`routes/payment.js`) : le contributeur
+   * n'a pas de compte, il ne peut présenter aucun jeton. Absent de cette liste
+   * jusqu'au 2026-12-14 — il ne passait qu'en mode observation, et
+   * `AUTH_BARRIER_STRICT=true` aurait refusé TOUT paiement invité. Sous-arbre
+   * entier : `POST /` (encaissement) et `/collections/:reference/payer-code(-resend)`
+   * (code du payeur). Chaque route y porte son limiteur public et sa liste fermée ;
+   * Tx-Core n'accepte ces appels qu'avec le jeton interne de la passerelle.
+   */
+  "/api/v1/pay",
+
+  /**
    * ⚠️ `/api/v1/analytics` figurait ici, en PRÉFIXE.
    *
    * Tout le sous-arbre était donc réputé public — y compris les lectures

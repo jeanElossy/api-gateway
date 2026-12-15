@@ -512,6 +512,96 @@ exports.handlePayment = async (req, res) => {
   }
 };
 
+/**
+ * ============================================================================
+ * CODE DU PAYEUR INVITÉ (2026-12-14)
+ * ============================================================================
+ *
+ * Certains opérateurs n'encaissent qu'après un code saisi par le payeur : la
+ * réponse d'encaissement porte alors `collection.nextAction.type ===
+ * "mobile_money_otp"`, et la page renvoie le code ici, avec la référence
+ * d'encaissement reçue.
+ *
+ * Simple relais : Tx-Core contrôle l'état de l'encaissement et plafonne les
+ * tentatives PAR encaissement ; le limiteur public de cette route plafonne par
+ * adresse. Aucun argent ne bouge : la réponse dit « en cours ». Le code n'est
+ * jamais journalisé ; la réponse est relayée en liste FERMÉE.
+ */
+const CHAMPS_CODE_PAYEUR = Object.freeze([
+  "success",
+  "status",
+  "code",
+  "message",
+  "error",
+  "collection",
+  "nextAction",
+  "retryAfterSec",
+]);
+
+function reponseCodePayeur(data) {
+  const out = {};
+  if (data && typeof data === "object") {
+    for (const champ of CHAMPS_CODE_PAYEUR) {
+      if (data[champ] !== undefined) out[champ] = data[champ];
+    }
+  }
+  return out;
+}
+
+function handleGuestPayerCode(action, { http = axios } = {}) {
+  if (!["payer-code", "payer-code-resend"].includes(action)) {
+    throw new Error(`Action de code payeur inconnue : ${action}`);
+  }
+
+  return async (req, res) => {
+    const reqId = identifiantRequete(req);
+    const base = baseTxCore();
+    const jeton = jetonInterne();
+
+    if (!base || !jeton) {
+      logger.error("[PAY] code payeur : Tx-Core non configuré", { reqId });
+      return res.status(503).json({
+        success: false,
+        code: "COLLECTION_UNAVAILABLE",
+        error: "Validation momentanément indisponible. Merci de réessayer.",
+      });
+    }
+
+    const reference = String(req.params.reference);
+
+    try {
+      const reponse = await http.post(
+        `${base}/api/v1/collections/${encodeURIComponent(reference)}/${action}`,
+        req.body || {},
+        {
+          timeout: 20_000,
+          validateStatus: () => true,
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            "x-internal-token": jeton,
+            "x-request-id": reqId,
+          },
+        }
+      );
+
+      logger.info("[PAY] code payeur relayé", { action, status: reponse.status, reference, reqId });
+      if (reponse.headers?.["retry-after"]) res.setHeader("Retry-After", String(reponse.headers["retry-after"]));
+      return res.status(reponse.status).json(reponseCodePayeur(reponse.data));
+    } catch (err) {
+      const timeout = err.code === "ECONNABORTED" || String(err.message || "").toLowerCase().includes("timeout");
+      logger.error("[PAY] code payeur : Tx-Core injoignable", { action, timeout, reqId });
+      return res.status(timeout ? 504 : 502).json({
+        success: false,
+        code: timeout ? "COLLECTION_TIMEOUT" : "COLLECTION_UNAVAILABLE",
+        error: "Validation momentanément indisponible. Merci de réessayer.",
+      });
+    }
+  };
+}
+
+module.exports.handleGuestPayerCode = handleGuestPayerCode;
+module.exports.reponseCodePayeur = reponseCodePayeur;
 module.exports.CHAMPS_CARTE_INTERDITS = CHAMPS_CARTE_INTERDITS;
 module.exports.OPERATEURS_MOBILE_MONEY = OPERATEURS_MOBILE_MONEY;
 module.exports.trouverChampCarte = trouverChampCarte;

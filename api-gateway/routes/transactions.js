@@ -30,6 +30,7 @@ const { refuseRawCardDataOnTransactions } = require("../src/middlewares/refuseRa
 const controller = require("../controllers/transactionsController");
 const { requireRole } = require("../src/middlewares/authz");
 const { protect } = require("../src/middlewares/auth");
+const { validatePayerCode } = require("../src/middlewares/validatePayerCode");
 
 let config = null;
 
@@ -222,6 +223,16 @@ router.post(
   validateTransaction("cancel"),
   controller.cancelTransaction
 );
+
+/**
+ * CODE DU PAYEUR (2026-12-14) — dépôt mobile money dont l'opérateur exige un
+ * code. Listes fermées en entrée (`validatePayerCode`) et en sortie ; Tx-Core
+ * contrôle le propriétaire, l'état et le plafond de tentatives. Sans
+ * `requireTransactionEligibility` : aucun argent ne bouge ici, le dépôt a déjà
+ * passé l'éligibilité à son initiation.
+ */
+router.post("/payer-code", validatePayerCode({ withOtp: true }), controller.submitPayerCode);
+router.post("/payer-code-resend", validatePayerCode({ withOtp: false }), controller.resendPayerCode);
 
 /* -------------------------------------------------------------------------- */
 /* Admin routes                                                               */

@@ -444,7 +444,44 @@ function traduireReponse(payload, userId) {
   return normalizeTxForResponse(payload, userId);
 }
 
+/**
+ * Code du payeur (2026-12-14) : `/transactions/payer-code` et
+ * `/transactions/payer-code-resend`. Réponse en liste FERMÉE — ce n'est pas
+ * une transaction, `normalizeTxForResponse` y ajouterait des champs vides. Les
+ * refus de Tx-Core lèvent (`erreurTxCore`) et sont relayés avec leur code.
+ */
+const PAYER_CODE_ACTIONS = Object.freeze(["payer-code", "payer-code-resend"]);
+const PAYER_CODE_FIELDS = Object.freeze(["success", "status", "transactionId", "nextAction", "message"]);
+
+function pickPayerCodeResponse(body) {
+  const out = {};
+  if (body && typeof body === "object") {
+    for (const field of PAYER_CODE_FIELDS) {
+      if (body[field] !== undefined) out[field] = body[field];
+    }
+  }
+  return out;
+}
+
+async function forwardPayerCodeOrThrow(req, action) {
+  if (!PAYER_CODE_ACTIONS.includes(action)) {
+    throw new Error(`Action de code payeur inconnue : ${action}`);
+  }
+
+  const { status, body } = await appelerTxCore({
+    req,
+    method: "post",
+    chemin: `/transactions/${action}`,
+    body: req.body,
+    timeout: 20000,
+  });
+
+  return { status, body: pickPayerCodeResponse(body) };
+}
+
 module.exports = {
+  forwardPayerCodeOrThrow,
+  pickPayerCodeResponse,
   getInsightsOrThrow,
   getTransactionOrThrow,
   listTransactionsOrFallback,

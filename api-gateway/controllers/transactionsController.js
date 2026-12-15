@@ -16,6 +16,7 @@ const {
   listTransactionsOrFallback,
   initiateTransactionOrThrow,
   forwardSimpleActionOrThrow,
+  forwardPayerCodeOrThrow,
   forwardAdminActionOrThrow,
   getInsightsOrThrow,
 } = require("../src/services/transactions/orchestrator");
@@ -291,6 +292,35 @@ exports.cancelTransaction = async (req, res) => {
     return sendProxyError(res, err, "Erreur interne provider (cancel)");
   }
 };
+
+/**
+ * Code du payeur d'un dépôt mobile money (2026-12-14). Le code n'est jamais
+ * journalisé : seul le statut de la réponse l'est.
+ */
+function payerCodeHandler(action, fallbackMessage) {
+  return async (req, res) => {
+    try {
+      const out = await forwardPayerCodeOrThrow(req, action);
+      console.log(`[Gateway][Controller][${action}] relayé`, { status: out?.status || 200 });
+      return res.status(out.status || 200).json(out.body);
+    } catch (err) {
+      console.error(`[Gateway][Controller][${action}] error`, {
+        status: err?.status || err?.response?.status,
+        code: err?.payload?.code || err?.code || null,
+      });
+      return sendProxyError(res, err, fallbackMessage);
+    }
+  };
+}
+
+exports.submitPayerCode = payerCodeHandler(
+  "payer-code",
+  "Validation momentanément impossible. Réessayez dans un instant."
+);
+exports.resendPayerCode = payerCodeHandler(
+  "payer-code-resend",
+  "Renvoi du code momentanément impossible. Réessayez dans un instant."
+);
 
 exports.refundTransaction = async (req, res) => {
   try {
