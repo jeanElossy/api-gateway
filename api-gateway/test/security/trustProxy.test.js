@@ -46,7 +46,9 @@ test("le corps est écrit APRÈS tous les en-têtes du relais principal", () => 
   const source = fs.readFileSync(path.join(__dirname, "..", "..", "src", "app.js"), "utf8");
   const start = source.indexOf("onProxyReq: (proxyReq, req, res) => {");
   const hook = source.slice(start, source.indexOf("onProxyRes:", start));
-  const body = hook.indexOf("fixRequestBody(proxyReq, req)");
+  // Depuis le 2026-12-15 le corps s'écrit par `writeProxyBody` (corps brut des
+  // rappels signés intact, sinon `fixRequestBody`) : même règle, toujours en dernier.
+  const body = hook.indexOf("writeProxyBody(proxyReq, req, { fixRequestBody })");
   assert.ok(body > -1);
   assert.ok(hook.lastIndexOf("proxyReq.setHeader(") < body);
   assert.ok(hook.indexOf("applyClientIpAttestation(proxyReq, req)") < body);

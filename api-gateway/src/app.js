@@ -85,6 +85,9 @@ const {
   responseInterceptor,
 } = require("http-proxy-middleware");
 
+
+const { writeProxyBody } = require("./utils/proxyBody");
+
 const config = require("./config");
 const swaggerUi = require("swagger-ui-express");
 const YAML = require("yamljs");
@@ -585,6 +588,18 @@ app.use(
   express.raw({ type: "*/*", limit: "2mb" })
 );
 
+/**
+ * Rappel KYC de Sumsub (2026-12-15) : même raison. Sa signature
+ * `X-Payload-Digest` porte sur les octets EXACTS ; le backend la vérifie sur
+ * `req.rawBody`. Le corps reste donc un `Buffer`, retransmis tel quel au
+ * principal (`writeProxyBody`). Chemin EXACT : les autres routes `/sumsub`
+ * (jeton SDK, statut) restent en JSON.
+ */
+app.use(
+  "/api/v1/sumsub/webhook",
+  express.raw({ type: "*/*", limit: "2mb" })
+);
+
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
@@ -898,6 +913,8 @@ const PRINCIPAL_PREFIXES = [
   "/api/v1/devices",
   "/api/v1/verification",
   "/api/v1/kyc",
+  // KYC Sumsub (2026-12-15) : jeton du SDK et statut (JWT), rappel signé (ouvert).
+  "/api/v1/sumsub",
   "/api/v1/legal",
   "/api/v1/demo-invitations",
   "/api/v1/badges",
@@ -1081,7 +1098,7 @@ function makePrincipalProxy() {
        * place du visiteur (2026-10-30).
        */
       try {
-        fixRequestBody(proxyReq, req);
+        writeProxyBody(proxyReq, req, { fixRequestBody });
       } catch {}
     },
 
@@ -1238,6 +1255,14 @@ const OPEN_EXACT = [
    * backend : elle n'a plus rien à faire ici.
    */
   "/api/v1/announcements",
+
+  /**
+   * Rappel KYC de Sumsub (2026-12-15) : appelé par Sumsub, qui ne porte aucun
+   * jeton. Il s'authentifie par sa SIGNATURE, vérifiée par le backend sur le
+   * corps brut (relecture de l'état chez Sumsub ensuite). EXACT : le jeton du
+   * SDK et le statut (`/api/v1/sumsub/*`) restent derrière la barrière.
+   */
+  "/api/v1/sumsub/webhook",
 
   /**
    * Porte de mise à jour applicative. Interrogée AVANT la connexion, et c'est
