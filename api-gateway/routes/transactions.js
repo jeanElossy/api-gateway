@@ -234,6 +234,12 @@ router.post(
 router.post("/payer-code", validatePayerCode({ withOtp: true }), controller.submitPayerCode);
 router.post("/payer-code-resend", validatePayerCode({ withOtp: false }), controller.resendPayerCode);
 
+/**
+ * RENVOI DU LIEN DE RÉCLAMATION (2026-12-16) : `{ transactionId }` seul ;
+ * Tx-Core vérifie le propriétaire, l'état du lien et le nombre de renvois.
+ */
+router.post("/claim-link-resend", validatePayerCode({ withOtp: false }), controller.resendClaimLink);
+
 /* -------------------------------------------------------------------------- */
 /* Admin routes                                                               */
 /* -------------------------------------------------------------------------- */

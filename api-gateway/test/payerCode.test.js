@@ -151,3 +151,12 @@ test("câblage : routes montées avec leurs gardes ; paiement invité ouvert en 
   const bloc = ctrl.slice(ctrl.indexOf("function payerCodeHandler"), ctrl.indexOf("exports.submitPayerCode"));
   assert.doesNotMatch(bloc, /req\.body|\botp\b/);
 });
+
+test("renvoi du lien de réclamation (2026-12-16) : route montée, transactionId seul, réponse fermée", () => {
+  const tx = lire("routes", "transactions.js");
+  assert.match(tx, /router\.post\("\/claim-link-resend", validatePayerCode\(\{ withOtp: false \}\), controller\.resendClaimLink\);/);
+  const orch = lire("src", "services", "transactions", "orchestrator.js");
+  const fn = orch.slice(orch.indexOf("async function forwardClaimLinkResendOrThrow("), orch.indexOf("module.exports"));
+  assert.match(fn, /body: \{ transactionId: req\.body\.transactionId \}/);
+  assert.match(fn, /phoneLast4: typeof data\.phoneLast4 === "string" \? data\.phoneLast4\.slice\(-4\) : null/);
+});

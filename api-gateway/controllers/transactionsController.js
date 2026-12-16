@@ -17,6 +17,7 @@ const {
   initiateTransactionOrThrow,
   forwardSimpleActionOrThrow,
   forwardPayerCodeOrThrow,
+  forwardClaimLinkResendOrThrow,
   forwardAdminActionOrThrow,
   getInsightsOrThrow,
 } = require("../src/services/transactions/orchestrator");
@@ -312,6 +313,19 @@ function payerCodeHandler(action, fallbackMessage) {
     }
   };
 }
+
+exports.resendClaimLink = async (req, res) => {
+  try {
+    const out = await forwardClaimLinkResendOrThrow(req);
+    return res.status(out.status || 200).json(out.body);
+  } catch (err) {
+    console.error("[Gateway][Controller][claim-link-resend] error", {
+      status: err?.status || err?.response?.status,
+      code: err?.payload?.code || err?.code || null,
+    });
+    return sendProxyError(res, err, "Renvoi du lien momentanément impossible. Réessayez dans un instant.");
+  }
+};
 
 exports.submitPayerCode = payerCodeHandler(
   "payer-code",
