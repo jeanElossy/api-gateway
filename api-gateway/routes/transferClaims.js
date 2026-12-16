@@ -93,5 +93,12 @@ router.post("/inspect", perIp("claim-inspect-ip", 60), relay("inspect", []));
 router.post("/code", perIp("claim-code-ip", 10), relay("code", []));
 router.post("/claim", perIp("claim-submit-ip", 20), relay("claim", ["code", "answer"]));
 router.post("/refuse", perIp("claim-refuse-ip", 20), relay("refuse", ["code"]));
+/**
+ * Identité du destinataire (2026-12-15) : seul le jeton du lien traverse ; le
+ * jeton court du SDK Sumsub revient à la page. Tx-Core relit la décision chez
+ * Sumsub — la page ne peut pas déclarer « vérifié ».
+ */
+router.post("/identity/start", perIp("claim-identity-start-ip", 20), relay("identity/start", []));
+router.post("/identity/complete", perIp("claim-identity-complete-ip", 120), relay("identity/complete", []));
 
 module.exports = router;

@@ -38,3 +38,9 @@ test("jamais journalisé : jeton, code, réponse", () => {
   assert.match(read("src/middlewares/logger.js"), /'answer', 'securityAnswer'/);
   assert.doesNotMatch(read("src/app.js"), /\{ body: req\.body \}/);
 });
+
+test("identité du destinataire (2026-12-15) : deux routes relayées, jeton du lien SEUL, plafond par adresse", () => {
+  const routes = fs.readFileSync(path.join(__dirname, "..", "routes", "transferClaims.js"), "utf8");
+  assert.match(routes, /router\.post\("\/identity\/start", perIp\("claim-identity-start-ip", 20\), relay\("identity\/start", \[\]\)\);/);
+  assert.match(routes, /router\.post\("\/identity\/complete", perIp\("claim-identity-complete-ip", 120\), relay\("identity\/complete", \[\]\)\);/);
+});
