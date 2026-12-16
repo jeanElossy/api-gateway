@@ -51,14 +51,20 @@ module.exports = [
   { funds: "paynoval", destination: "paynoval", action: "send", provider: "paynoval" },
   { funds: "paynoval", destination: "mobilemoney", action: "send", provider: "mobilemoney" },
   { funds: "paynoval", destination: "visa_direct", action: "send", provider: "visa_direct" },
+  // Virement Interac à un tiers au Canada (2026-12-16).
+  { funds: "paynoval", destination: "interac", action: "send", provider: "interac" },
 
   /* ── DEPOSIT — alimenter le portefeuille ─────────────────────────────── */
 
   { funds: "mobilemoney", destination: "paynoval", action: "deposit", provider: "mobilemoney" },
   { funds: "visa_direct", destination: "paynoval", action: "deposit", provider: "visa_direct" },
+  // Dépôt par demande d'argent Interac (2026-12-16).
+  { funds: "interac", destination: "paynoval", action: "deposit", provider: "interac" },
 
   /* ── WITHDRAW — sortir du portefeuille ───────────────────────────────── */
 
   { funds: "paynoval", destination: "mobilemoney", action: "withdraw", provider: "mobilemoney" },
   { funds: "paynoval", destination: "visa_direct", action: "withdraw", provider: "visa_direct" },
+  // Retrait Interac vers SES PROPRES coordonnées (2026-12-16).
+  { funds: "paynoval", destination: "interac", action: "withdraw", provider: "interac" },
 ];

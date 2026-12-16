@@ -37,7 +37,7 @@ const allowedFlows = require("../tools/allowedFlows");
  * sert Visa, Mastercard et les autres réseaux, et le rail ne doit pas porter le
  * nom d'un seul d'entre eux.
  */
-const PROVIDERS = ["paynoval", "mobilemoney", "visa_direct", "card"];
+const PROVIDERS = ["paynoval", "mobilemoney", "visa_direct", "card", "interac"];
 
 /** Opérateurs du rail mobile money — des prestataires, pas des rails. */
 /**
@@ -76,6 +76,9 @@ function normalizeProviderLike(v) {
   }
 
   if (["mobile_money", "mobile-money", "momo"].includes(s)) return "mobilemoney";
+
+  // Virement Interac (2026-12-16).
+  if (["interac", "e-transfer", "e_transfer", "etransfer"].includes(s)) return "interac";
 
   return s;
 }
@@ -408,7 +411,28 @@ const initiateSchemas = {
     description: Joi.string().max(500).optional(),
   }),
 
-
+  /**
+   * VIREMENT INTERAC (2026-12-16) — dépôt, retrait vers soi, transfert à un
+   * tiers au Canada. Le TYPE est exigé (Tx-Core refuse de le deviner) ; pour un
+   * transfert, le bénéficiaire est un objet NOMMÉ et borné (Tx-Core le revalide :
+   * nom + e-mail ou numéro +1). Les coordonnées d'un retrait ou d'un dépôt ne
+   * viennent JAMAIS de l'appelant : Tx-Core les lit dans le profil vérifié.
+   */
+  interac: Joi.object({
+    ...baseInitiateSchema,
+    ...outboundChallengeSchema,
+    txType: Joi.string().valid("DEPOSIT", "WITHDRAW", "TRANSFER").required(),
+    interacRecipient: Joi.object({
+      name: Joi.string().trim().min(2).max(80).required(),
+      email: Joi.string().trim().lowercase().email({ tlds: { allow: false } }).max(254).optional(),
+      phone: Joi.string().trim().pattern(/^\+1\d{10}$/).optional(),
+    })
+      .or("email", "phone")
+      .unknown(false)
+      .optional(),
+    country: Joi.string().max(64).optional(),
+    description: Joi.string().max(500).optional(),
+  }),
 };
 
 /* -------------------------------------------------------------------------- */
