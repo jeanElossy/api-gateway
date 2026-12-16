@@ -479,7 +479,34 @@ async function forwardPayerCodeOrThrow(req, action) {
   return { status, body: pickPayerCodeResponse(body) };
 }
 
+/**
+ * Renvoi du lien de réclamation par l'expéditeur (2026-12-16) : corps réduit à
+ * `transactionId` (validé en amont), réponse en liste FERMÉE.
+ */
+async function forwardClaimLinkResendOrThrow(req) {
+  const { status, body } = await appelerTxCore({
+    req,
+    method: "post",
+    chemin: "/transactions/claim-link-resend",
+    body: { transactionId: req.body.transactionId },
+    timeout: 20000,
+  });
+  const data = body?.data || {};
+  return {
+    status,
+    body: {
+      success: body?.success === true,
+      data: {
+        sent: data.sent === true,
+        phoneLast4: typeof data.phoneLast4 === "string" ? data.phoneLast4.slice(-4) : null,
+        resendsLeft: Number.isInteger(data.resendsLeft) ? data.resendsLeft : null,
+      },
+    },
+  };
+}
+
 module.exports = {
+  forwardClaimLinkResendOrThrow,
   forwardPayerCodeOrThrow,
   pickPayerCodeResponse,
   getInsightsOrThrow,
