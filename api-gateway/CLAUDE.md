@@ -32,6 +32,8 @@ Le glob est **indispensable** : `node --test test/` (l'ancien script, corrigé l
 
 Vérifications runtime : `GET /healthz` (gateway seul), `GET /status` (ping `/health` sur chaque provider activé dans [src/providers.json](src/providers.json)), Swagger UI sur `/docs`, spec brute sur `/openapi.json`.
 
+⚠️ **Exposition de la doc (audit sécurité 2026-12-23).** `/docs` et `/openapi.json` étaient montés sans condition, donc accessibles sans authentification en production (OWASP API8/API9 — la spéc ne décrit que des routes publiques, mais publier la cartographie de l'API au bord en prod est une mauvaise configuration). Désormais : servis en développement/staging, **fermés en production** (404) sauf opt-in explicite `DOCS_PUBLIC=true`. Décision isolée dans la fonction pure [src/utils/docsExposure.js](src/utils/docsExposure.js) (`shouldExposeDocs`), montage conditionnel dans `src/app.js`, garde `test/security/docsExposure.test.js`. `DOCS_PUBLIC` n'est pas obligatoire : ne rien poser laisse la doc fermée en prod, le choix sûr.
+
 Le démarrage est fail-fast : [src/config/index.js](src/config/index.js) valide `process.env` avec Joi et appelle `process.exit(1)` à la moindre violation (`JWT_SECRET` et `SERVICE_PAYNOVAL_URL` sont obligatoires ; en production `GATEWAY_INTERNAL_TOKEN` l'est aussi). `MONGO_URI_GATEWAY` / `MONGO_URI_USERS` sont optionnels côté Joi mais [src/db.js](src/db.js) quitte le process sans eux.
 
 ## Organisation des dossiers

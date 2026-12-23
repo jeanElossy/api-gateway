@@ -700,16 +700,33 @@ if (config.rateLimit?.public) {
 /* Docs / health                                                              */
 /* -------------------------------------------------------------------------- */
 
-app.get("/openapi.json", (_req, res) => res.json(openapiSpec));
+/**
+ * Documentation d'API : servie en développement/staging, mais FERMÉE en
+ * production sauf opt-in explicite `DOCS_PUBLIC=true`. Voir
+ * `src/utils/docsExposure.js` pour le raisonnement (audit sécurité 2026-12-23,
+ * OWASP API8/API9). Quand la doc n'est pas exposée, les chemins ne sont pas
+ * montés du tout : une requête reçoit un 404 propre, et leurs entrées dans
+ * `OPEN_EXACT` / `OPEN_PREFIX` deviennent sans objet.
+ */
+const { shouldExposeDocs } = require("./utils/docsExposure");
+const DOCS_EXPOSED = shouldExposeDocs(NODE_ENV, process.env.DOCS_PUBLIC);
 
-app.use(
-  "/docs",
-  swaggerUi.serve,
-  swaggerUi.setup(openapiSpec, {
-    explorer: true,
-    customSiteTitle: "PayNoval Gateway API",
-  })
-);
+if (DOCS_EXPOSED) {
+  app.get("/openapi.json", (_req, res) => res.json(openapiSpec));
+
+  app.use(
+    "/docs",
+    swaggerUi.serve,
+    swaggerUi.setup(openapiSpec, {
+      explorer: true,
+      customSiteTitle: "PayNoval Gateway API",
+    })
+  );
+} else {
+  logger?.info?.(
+    "[DOCS] Documentation d'API NON exposée (production, DOCS_PUBLIC≠true) — /docs et /openapi.json renvoient 404."
+  );
+}
 
 app.get("/", (_req, res) =>
   res.json({
