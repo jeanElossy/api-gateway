@@ -169,3 +169,10 @@ test("les valeurs non-objets traversent sans transformation", () => {
   assert.equal(redactSensitive("texte"), "texte");
   assert.equal(redactSensitive(42), 42);
 });
+
+test("tout nom qui finit par « token » est masqué, y compris ceux de la connexion", () => {
+  // `twoFaToken` (preuve du mot de passe) passait en clair : la liste ne nommait que quatre jetons.
+  const body = { twoFaToken: "a", checkToken: "b", trustToken: "c", push_token: "d", refreshToken: "e" };
+  assert.deepEqual(new Set(Object.values(redactSensitive(body))), new Set([REDACTED]));
+  assert.equal(isSensitiveKey("tokenCount"), false);
+});
