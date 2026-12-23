@@ -311,6 +311,7 @@ registerRedisMetrics(metrics, {
  * La logique vit dans `utils/requestId.js` : module pur, donc testable.
  */
 const { requestIdMiddleware } = require("./utils/requestId");
+const { releaseId } = require("./utils/releaseId");
 app.use(requestIdMiddleware);
 
 /* -------------------------------------------------------------------------- */
@@ -755,6 +756,7 @@ app.get("/api/v1", (_req, res) => {
 app.get("/healthz", (_req, res) =>
   res.json({
     status: "ok",
+    version: releaseId(),
     ts: new Date().toISOString(),
   })
 );
