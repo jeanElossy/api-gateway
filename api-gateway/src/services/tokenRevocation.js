@@ -37,14 +37,18 @@
  *
  * ── Une DATE, et non un booléen ─────────────────────────────────────────────
  *
- * La clé `authrev:<userId>` porte un horodatage en secondes. Un jeton dont le
- * `iat` est ANTÉRIEUR à cette date est refusé.
+ * Le backend écrit la date de la coupure, en millisecondes, dans
+ * `authrev:v2:<compte>` (tout le compte) ou `authrev:v2:<compte>:<appareil>`
+ * (`paynoval-backend/services/auth/tokenRevocation.js#announceCut`). Un jeton
+ * émis AVANT cette date est refusé (`utils/tokenIssue.js`). Jusqu'au 2026-12-24,
+ * personne n'écrivait cette marque : le contrôle ne refusait jamais rien.
+ * ⚠️ Les deux services doivent partager le même `REDIS_URL`.
  *
  * C'est plus utile qu'un drapeau « bloqué » :
  *   · débloquer un compte n'oblige pas à effacer la clé — les anciens jetons
  *     restent morts, les nouveaux passent ;
  *   · « déconnecter partout » s'exprime avec le même mécanisme ;
- *   · la clé porte un TTL égal à la durée de vie maximale d'un jeton, donc elle
+ *   · le backend lui donne un TTL au moins égal à la vie d'un jeton, donc elle
  *     s'efface d'elle-même quand plus aucun jeton concerné ne peut exister
  *     (invariant A6 : aucune clé Redis sans expiration).
  *
@@ -73,6 +77,7 @@
  */
 
 const logger = require("../logger");
+const { issuedAtMs, issuedBefore } = require("../utils/tokenIssue");
 
 /** Rôles dont la révocation échoue en FERMETURE. Voir l'en-tête. */
 const ROLES_SENSIBLES = Object.freeze([
@@ -86,16 +91,8 @@ const ROLES_SENSIBLES = Object.freeze([
   "readonly",
 ]);
 
-const PREFIXE = "authrev:";
-
-/**
- * Durée de vie de la marque de révocation.
- *
- * Doit couvrir la durée de vie maximale d'un jeton : au-delà, plus aucun jeton
- * émis avant la révocation ne peut encore être valide, donc la marque ne sert
- * plus à rien. Une marge est ajoutée pour absorber une dérive d'horloge.
- */
-const TTL_SECONDES = Number(process.env.AUTH_REVOCATION_TTL_SEC || 26 * 3600);
+/** Le même que `MARK_PREFIX` du backend. */
+const PREFIXE = "authrev:v2:";
 
 let panneAnnoncee = false;
 
@@ -116,7 +113,7 @@ function estRoleSensible(role) {
  *
  * @returns {Promise<{revoked: boolean, reason: string}>}
  */
-async function estRevoque({ userId, issuedAtSeconds, role }) {
+async function estRevoque({ userId, payload, role }) {
   const id = String(userId || "").trim();
 
   if (!id) return { revoked: true, reason: "NO_SUBJECT" };
@@ -147,30 +144,27 @@ async function estRevoque({ userId, issuedAtSeconds, role }) {
   }
 
   try {
-    const brut = await redis.get(`${PREFIXE}${id}`);
+    const cles = [`${PREFIXE}${id}`];
+    if (payload?.did) cles.push(`${PREFIXE}${id}:${payload.did}`);
 
-    if (!brut) return { revoked: false, reason: "" };
+    const marques = (await redis.mget(cles)).filter((brut) => brut !== null && brut !== undefined);
 
-    const revoqueDepuis = Number(brut);
-    const emisA = Number(issuedAtSeconds);
+    for (const brut of marques) {
+      const coupure = Number(brut);
 
-    if (!Number.isFinite(revoqueDepuis)) {
       /**
-       * Une marque illisible ne se lit pas comme « pas de révocation ». On
-       * l'assimile à une révocation : sur un contrôle de sécurité, une donnée
-       * corrompue ferme (règle B.2).
+       * Une marque illisible ne se lit pas comme « pas de révocation » : sur un
+       * contrôle de sécurité, une donnée corrompue ferme (règle B.2). De même,
+       * un jeton sans date ne peut pas être innocenté.
        */
-      return { revoked: true, reason: "REVOCATION_MARK_UNREADABLE" };
+      if (!Number.isFinite(coupure) || coupure <= 0) {
+        return { revoked: true, reason: "REVOCATION_MARK_UNREADABLE" };
+      }
+      if (issuedAtMs(payload) === null) return { revoked: true, reason: "TOKEN_WITHOUT_IAT" };
+      if (issuedBefore(payload, coupure)) return { revoked: true, reason: "TOKEN_REVOKED" };
     }
 
-    if (!Number.isFinite(emisA)) {
-      /** Un jeton sans `iat` ne peut pas être daté, donc pas être innocenté. */
-      return { revoked: true, reason: "TOKEN_WITHOUT_IAT" };
-    }
-
-    return emisA < revoqueDepuis
-      ? { revoked: true, reason: "TOKEN_REVOKED" }
-      : { revoked: false, reason: "" };
+    return { revoked: false, reason: "" };
   } catch (err) {
     logger.error("[auth] lecture de la révocation impossible", {
       message: err?.message,
@@ -188,5 +182,4 @@ module.exports = {
   estRoleSensible,
   ROLES_SENSIBLES,
   PREFIXE,
-  TTL_SECONDES,
 };

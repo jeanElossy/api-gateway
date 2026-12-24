@@ -353,7 +353,7 @@ test("un rôle à privilèges échoue en FERMETURE si la révocation est illisib
   for (const role of ROLES_SENSIBLES) {
     const r = await estRevoque({
       userId: "507f1f77bcf86cd799439011",
-      issuedAtSeconds: Math.floor(Date.now() / 1000),
+      payload: { iat: Math.floor(Date.now() / 1000) },
       role,
     });
 
@@ -378,7 +378,7 @@ test("un utilisateur ordinaire n'est pas bloqué par une panne de cache", async 
    */
   const r = await estRevoque({
     userId: "507f1f77bcf86cd799439011",
-    issuedAtSeconds: Math.floor(Date.now() / 1000),
+    payload: { iat: Math.floor(Date.now() / 1000) },
     role: "user",
   });
 
@@ -388,7 +388,7 @@ test("un utilisateur ordinaire n'est pas bloqué par une panne de cache", async 
 test("un sujet absent est refusé", async () => {
   const { estRevoque } = require("../../src/services/tokenRevocation");
 
-  const r = await estRevoque({ userId: "", issuedAtSeconds: 1, role: "user" });
+  const r = await estRevoque({ userId: "", payload: { iat: 1 }, role: "user" });
 
   assert.equal(r.revoked, true);
   assert.equal(r.reason, "NO_SUBJECT");

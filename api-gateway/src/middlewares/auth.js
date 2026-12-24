@@ -259,7 +259,7 @@ const authMiddleware = async (req, res, next) => {
 
     const revocation = await estRevoque({
       userId,
-      issuedAtSeconds: payload.iat,
+      payload,
       role,
     });
 
