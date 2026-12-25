@@ -24,29 +24,19 @@
 const express = require("express");
 const router = express.Router();
 
-const config = require("../src/config");
+const { authMiddleware } = require("../src/middlewares/auth");
 const requireAdmin = require("../src/middlewares/requireAdmin");
-const { secureCompare } = require("../src/utils/secureCompare");
 const { relayerVers } = require("../src/services/txCoreRelay");
 
 const relais = relayerVers("/api/v1/fx-rules");
 
-const requireInternalOrAdmin = (req, res, next) => {
-  const internalHeader = req.get("x-internal-token");
-  const expectedInternal =
-    process.env.GATEWAY_INTERNAL_TOKEN ||
-    process.env.INTERNAL_TOKEN ||
-    config.internalToken ||
-    "";
-
-  if (internalHeader && expectedInternal && secureCompare(internalHeader, expectedInternal)) {
-    return next();
-  }
-
-  return requireAdmin(req, res, next);
-};
-
-router.use(requireInternalOrAdmin);
+/**
+ * La session se vérifie ICI, comme sur les autres routes de l'équipe : sans
+ * `AUTH_BARRIER_STRICT`, personne ne la lisait et tout administrateur était
+ * refusé (test d'intrusion, 2026-12-25). Le passage par jeton interne est
+ * retiré : aucun appelant, et Tx-Core exige désormais une personne.
+ */
+router.use(authMiddleware, requireAdmin);
 
 router.get("/", relais);
 router.get("/:id", relais);

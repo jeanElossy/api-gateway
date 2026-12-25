@@ -106,21 +106,13 @@ test("fx-rules et fees gardent leur contrôle d'accès", () => {
   for (const rel of ["routes/fxRules.js", "routes/fees.js"]) {
     const src = sansCommentaires(fs.readFileSync(path.join(RACINE, rel), "utf8"));
 
+    // Session PUIS rôle. Le passage par jeton interne est retiré : aucun
+    // appelant (comportement tenu par `security/staffRoutesCheckSession.test.js`).
     assert.match(
       src,
-      /router\.use\(\s*requireInternalOrAdmin\s*\)/,
+      /router\.use\(\s*authMiddleware,\s*requireAdmin\s*\)/,
       `${rel} : le contrôle d'accès a disparu du routeur.`
     );
-    assert.match(
-      src,
-      /secureCompare\(/,
-      `${rel} : la comparaison du jeton doit rester en temps constant.`
-    );
-    assert.match(
-      src,
-      /requireAdmin\(req,\s*res,\s*next\)/,
-      `${rel} : le repli vers requireAdmin a disparu — sans lui, un appelant ` +
-        `sans jeton interne valide ne serait plus contrôlé du tout.`
-    );
+    assert.doesNotMatch(src, /x-internal-token/);
   }
 });

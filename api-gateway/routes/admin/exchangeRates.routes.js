@@ -18,6 +18,7 @@
 const express = require("express");
 const router = express.Router();
 
+const { authMiddleware } = require("../../src/middlewares/auth");
 const requireAdmin = require("../../src/middlewares/requireAdmin");
 const { relayerVers } = require("../../src/services/txCoreRelay");
 
@@ -26,8 +27,8 @@ const relais = relayerVers("/api/v1/exchange-rates");
 /** Taux public, SANS auth : c'est celui que le mobile lit avant connexion. */
 router.get("/rate", relais);
 
-/** Tout le reste est réservé à l'administration. */
-router.use(requireAdmin);
+/** Tout le reste est réservé à l'administration, session vérifiée ici. */
+router.use(authMiddleware, requireAdmin);
 
 router.get("/", relais);
 router.post("/", relais);
