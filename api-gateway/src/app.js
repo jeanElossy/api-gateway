@@ -4,7 +4,7 @@
 
 // File: src/app.js
 "use strict";
-const { getClientIp } = require("./utils/clientIp");
+const { getClientIp, pinClientIp } = require("./utils/clientIp");
 
 const crypto = require("crypto");
 
@@ -205,6 +205,7 @@ const readiness = createReadiness({
 app.set("readiness", readiness);
 
 app.set("trust proxy", trustProxy);
+app.use(pinClientIp);
 
 /**
  * ═══ MÉTRIQUES ════════════════════════════════════════════════════════════
@@ -886,7 +887,8 @@ function applyClientIpAttestation(proxyReq, req) {
   try {
     const headers = clientIpAttestation.buildAttestationHeaders({
       key: CLIENT_IP_ATTESTATION_KEY,
-      ip: req.ip,
+      // Jamais `req.ip` ici : le relais a déjà modifié l'en-tête (`utils/clientIp.js`).
+      ip: getClientIp(req),
       method: proxyReq.method || req.method,
       path: proxyReq.path,
     });

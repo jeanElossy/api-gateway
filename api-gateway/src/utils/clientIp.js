@@ -16,13 +16,27 @@
  * lui, constaté en production le 2026-10-30). Pour les clés de limitation, une adresse IPv6 est ramenée à son
  * préfixe /64 (un client en possède des milliards), comme `ipKeyGenerator`
  * d'express-rate-limit 7.
+ *
+ * L'adresse est lue UNE fois, à l'arrivée (`pinClientIp`, monté en premier). Express
+ * relit l'en-tête à chaque `req.ip`, et le relais (`xfwd`) y ajoute entre-temps sa propre
+ * connexion : lue après lui, l'adresse devenait celle du répartiteur, la même pour tout le
+ * monde. Constaté le 2026-12-25 : aucun visiteur localisé, et les limites par adresse du
+ * backend communes à tous.
  */
 
 const net = require("net");
 const { normalizeIp } = require("./clientIpAttestation");
 
+const pinned = new WeakMap();
+
 function getClientIp(req) {
+  if (pinned.has(req)) return pinned.get(req);
   return normalizeIp(req?.ip || req?.socket?.remoteAddress) || "unknown";
+}
+
+function pinClientIp(req, _res, next) {
+  pinned.set(req, getClientIp(req));
+  next();
 }
 
 function expandIPv6(ip) {
@@ -39,4 +53,4 @@ function rateLimitIpKey(req) {
   return net.isIPv6(ip) ? `${expandIPv6(ip).slice(0, 4).join(":")}::/64` : ip;
 }
 
-module.exports = { getClientIp, rateLimitIpKey, expandIPv6 };
+module.exports = { getClientIp, pinClientIp, rateLimitIpKey, expandIPv6 };

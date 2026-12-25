@@ -134,6 +134,7 @@ En sortie vers le principal, le proxy injecte `x-internal-token: PRINCIPAL_INTER
 ### IP cliente, connexion, journaux (2026-10-08) — voir `../../docs/architecture/security.md` §6.d et §8.f
 
 - `src/utils/clientIp.js` est la SEULE lecture de l'adresse : `req.ip` (`trust proxy` 1). Jamais `x-forwarded-for` / `x-real-ip` / `cf-connecting-ip` (aucun Cloudflare devant : le client les écrit). Clés en IPv6 /64.
+- `pinClientIp`, premier middleware de `src/app.js`, FIGE l'adresse à l'arrivée : `xfwd: true` modifie ensuite `X-Forwarded-For`, et `req.ip` relu dans `onProxyReq` donnait l'adresse du répartiteur pour tout le monde (corrigé le 2026-12-25). Toujours `getClientIp(req)`, jamais `req.ip`. Garde : `test/security/clientIpThroughProxy.test.js`.
 - Le proxy principal SIGNE l'adresse pour le backend (`src/utils/clientIpAttestation.js`, `applyClientIpAttestation`) et retire d'abord tout en-tête d'attestation reçu du client.
 - Connexion : `authLoginLimiter` (IP, compte) + `authAccountLimiter` (compte, toutes IP, 20 échecs / 15 min). L'identifiant n'existe qu'en empreinte HMAC (`loginIdentifierDigest`), jamais en clair dans Redis ni les journaux.
 - `src/utils/logRedaction.js` masque aussi `console.*` (installé dans `src/server.js`). Gardes : `test/security/edgeClientIpAndLogin.test.js`, `test/security/clientIpAttestation.test.js`.
