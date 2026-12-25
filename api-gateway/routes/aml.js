@@ -31,6 +31,7 @@ const express = require("express");
 const { authMiddleware } = require("../src/middlewares/auth");
 const { requireRole } = require("../src/middlewares/authz");
 const { relayerVers } = require("../src/services/txCoreRelay");
+const maskPiiResponse = require("../src/middlewares/maskPiiResponse");
 
 const router = express.Router();
 
@@ -38,6 +39,7 @@ router.get(
   "/logs",
   authMiddleware,
   requireRole(["admin", "superadmin"]),
+  maskPiiResponse,
   relayerVers("/api/v1/internal/admin/aml")
 );
 

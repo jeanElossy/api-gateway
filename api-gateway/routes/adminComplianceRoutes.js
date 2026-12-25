@@ -40,6 +40,7 @@ const requireRole = authzModule.requireRole || authzModule.default;
  * donnée.
  */
 const { relayerVers } = require("../src/services/txCoreRelay");
+const maskPiiResponse = require("../src/middlewares/maskPiiResponse");
 
 const router = express.Router();
 
@@ -68,6 +69,7 @@ router.use(protect);
 router.get(
   "/transactions",
   requireRole(["admin", "superadmin", "compliance", "fraud-analyst", "readonly"]),
+  maskPiiResponse,
   relayerVers("/api/v1/internal/admin/compliance")
 );
 
