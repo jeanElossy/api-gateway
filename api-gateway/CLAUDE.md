@@ -165,7 +165,6 @@ Contrat : [`../../docs/architecture/service-control.md`](../../docs/architecture
 
 ## Code mort / obsolète — ne pas prendre comme référence
 
-- [scripts/migrate-currency.js](scripts/migrate-currency.js) et [scripts/seedPricingRules.js](scripts/seedPricingRules.js) sont **intégralement commentés**.
 - [src/services/configSyncService.js](src/services/configSyncService.js) et [src/services/transactionPricingService.js](src/services/transactionPricingService.js) requièrent `pino`, qui n'est pas une dépendance — les charger lève une exception. Rien ne les importe.
 - `src/openapi.yaml` est vide ; c'est [docs/openapi.yaml](docs/openapi.yaml) qui est réellement servi.
 - Non montés dans `src/app.js` : `routes/exchangeRates.routes.js` (copie à la racine — celui monté est `routes/admin/exchangeRates.routes.js`), `routes/phoneVerificationRoutes.js`, `routes/principalProxyRoutes.js`, `routes/trustedDepositNumberRoutes.js`. Middlewares inutilisés : `src/middlewares/gatewayAuth.js`, `src/middlewares/validate.js`.
