@@ -614,6 +614,7 @@ if (shouldLogVerbose) {
 
 app.use("/api/v1/auth/login", authLoginLimiter, authAccountLimiter);
 app.use("/api/v1/auth/login-2fa", authLoginLimiter);
+app.use("/api/v1/auth/login-passkey", authLoginLimiter);
 app.use("/api/v1/announcements", announcementsLimiter);
 app.use("/api/v1/app/status", serviceStatusLimiter);
 app.use("/api/v1/status/public", serviceStatusLimiter);

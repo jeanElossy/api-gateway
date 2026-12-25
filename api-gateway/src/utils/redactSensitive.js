@@ -49,6 +49,8 @@ const SENSITIVE_KEYS = new Set([
   "twofactorcode",
   "answer",
   "securityanswerhash",
+  // Réponse d'une clé d'accès : une preuve d'identité, comme un code.
+  "passkey",
 ]);
 
 const REDACTED = "[REDACTED]";

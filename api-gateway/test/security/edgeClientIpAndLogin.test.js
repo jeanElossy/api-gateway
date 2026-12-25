@@ -87,6 +87,9 @@ test("la connexion est freinée PAR COMPTE, en plus de (IP, compte)", () => {
   assert.match(block, /skipSuccessfulRequests:\s*true/);
   const app = fs.readFileSync(path.join(ROOT, "src", "app.js"), "utf8");
   assert.match(app, /app\.use\("\/api\/v1\/auth\/login", authLoginLimiter, authAccountLimiter\)/);
+  // Second facteur : le code comme la clé d'accès.
+  assert.match(app, /app\.use\("\/api\/v1\/auth\/login-2fa", authLoginLimiter\)/);
+  assert.match(app, /app\.use\("\/api\/v1\/auth\/login-passkey", authLoginLimiter\)/);
 });
 
 test("console masquée au démarrage ; e-mail retiré du journal d'éligibilité", () => {
