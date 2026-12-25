@@ -146,6 +146,8 @@ const logger = createLogger({
   exitOnError: false,
 });
 
+require('./services/telemetry').connectLogger(logger);
+
 // Pour pouvoir logger facilement avec req.logger (middleware si tu veux)
 logger.stream = {
   write: (message) => logger.info(message.trim())
