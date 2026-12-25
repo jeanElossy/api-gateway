@@ -17,11 +17,15 @@ require('./utils/logRedaction').installConsoleRedaction();
  * `api-paynoval/test/appEnv.test.js` échoue à la divergence.
  */
 const { startupReport: envStartupReport } = require('./services/appEnv');
+const { shutdownTelemetry, startTelemetry } = require('./services/telemetry');
 
 {
   const rapport = envStartupReport();
   console[rapport.level === 'warn' ? 'warn' : 'log'](rapport.message);
 }
+
+/* Journaux regroupés et suivi d'une demande. AVANT Express : les outils se branchent au chargement. */
+startTelemetry({ service: 'gateway', publicEntry: true });
 
 /**
  * ═══ FRONTIÈRE DES MONDES — AVANT TOUT LE RESTE ═══════════════════════════
@@ -146,6 +150,7 @@ const logger = require('./logger');
         logger.error(`[Gateway] Erreur fermeture HTTP: ${e?.message || e}`);
       }
 
+      await shutdownTelemetry();
       process.exit(0);
     };
 

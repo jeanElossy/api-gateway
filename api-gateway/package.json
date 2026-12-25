@@ -7,6 +7,19 @@
     "test": "node --test \"test/**/*.test.js\""
   },
   "dependencies": {
+    "@opentelemetry/api": "1.9.1",
+    "@opentelemetry/core": "2.12.2",
+    "@opentelemetry/exporter-logs-otlp-proto": "0.223.3",
+    "@opentelemetry/exporter-trace-otlp-proto": "0.223.3",
+    "@opentelemetry/instrumentation": "0.223.3",
+    "@opentelemetry/instrumentation-express": "0.71.1",
+    "@opentelemetry/instrumentation-http": "0.223.3",
+    "@opentelemetry/instrumentation-ioredis": "0.71.0",
+    "@opentelemetry/instrumentation-mongodb": "0.76.0",
+    "@opentelemetry/instrumentation-undici": "0.33.0",
+    "@opentelemetry/resources": "2.12.2",
+    "@opentelemetry/sdk-logs": "0.223.3",
+    "@opentelemetry/sdk-trace-node": "2.12.2",
     "@sendgrid/mail": "^8.1.6",
     "@sentry/node": "^11.27.0",
     "axios": "^1.22.0",
@@ -32,5 +45,8 @@
     "winston": "^3.19.0",
     "xml2js": "^0.6.2",
     "yamljs": "^0.3.0"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
