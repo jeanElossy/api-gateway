@@ -45,6 +45,15 @@ test("⚠️ appareil déconnecté : lui seul ; l'autre téléphone du compte re
   assert.equal((await check(before)).revoked, false);
 });
 
+test("⚠️ console verrouillée ou session fermée : ses jetons tombent, celui de la reprise passe", async () => {
+  const SESSION = "64ab64ab64ab64ab64ab64ad";
+  withMarks({ [`authrev:v2:${USER}:${SESSION}`]: String(CUT) });
+  const before = issueClaims(CUT - 200);
+  assert.equal((await check({ ...before, sid: SESSION }, "admin")).reason, "TOKEN_REVOKED");
+  assert.equal((await check({ ...issueClaims(CUT + 100), sid: SESSION }, "admin")).revoked, false);
+  assert.equal((await check({ ...before, sid: "autre" }, "admin")).revoked, false);
+});
+
 test("sans marque, rien n'est refusé, personnel compris", async () => {
   withMarks({});
   assert.equal((await check({ ...issueClaims(CUT), did: DEVICE })).revoked, false);

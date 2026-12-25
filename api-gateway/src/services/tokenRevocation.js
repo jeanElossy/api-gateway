@@ -38,7 +38,8 @@
  * ── Une DATE, et non un booléen ─────────────────────────────────────────────
  *
  * Le backend écrit la date de la coupure, en millisecondes, dans
- * `authrev:v2:<compte>` (tout le compte) ou `authrev:v2:<compte>:<appareil>`
+ * `authrev:v2:<compte>` (tout le compte), `authrev:v2:<compte>:<appareil>` ou
+ * `authrev:v2:<compte>:<session du personnel>` (verrouillée ou fermée)
  * (`paynoval-backend/services/auth/tokenRevocation.js#announceCut`). Un jeton
  * émis AVANT cette date est refusé (`utils/tokenIssue.js`). Jusqu'au 2026-12-24,
  * personne n'écrivait cette marque : le contrôle ne refusait jamais rien.
@@ -145,7 +146,9 @@ async function estRevoque({ userId, payload, role }) {
 
   try {
     const cles = [`${PREFIXE}${id}`];
-    if (payload?.did) cles.push(`${PREFIXE}${id}:${payload.did}`);
+    for (const portee of [payload?.did, payload?.sid]) {
+      if (portee) cles.push(`${PREFIXE}${id}:${portee}`);
+    }
 
     const marques = (await redis.mget(cles)).filter((brut) => brut !== null && brut !== undefined);
 
