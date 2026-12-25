@@ -69,5 +69,5 @@ test("Redis en panne : le personnel est refusé, un client passe (le backend et 
 test("contrat avec le backend : préfixe et règle des dates à l'octet près", () => {
   assert.equal(PREFIXE, "authrev:v2:");
   const source = fs.readFileSync(require.resolve("../../src/utils/tokenIssue"));
-  assert.equal(crypto.createHash("sha256").update(source).digest("hex"), "e0f8309aa0d04a64662c161d2a50560196a0e57bbd75fbea3b7bc560e0cca7f0");
+  assert.equal(crypto.createHash("sha256").update(source).digest("hex"), "1ebfe0a6ac8b46c8538d728514d3071963520fdf5da2b1a75f052183314d5db0");
 });

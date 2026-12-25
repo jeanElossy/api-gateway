@@ -11,6 +11,7 @@
 const jwt = require("jsonwebtoken");
 const config = require("../config");
 const { getVerificationKey, readKid } = require("./jwtKeyring");
+const { isSessionToken } = require("./tokenIssue");
 
 const JWT_ISSUER = String(process.env.JWT_ISSUER || "").trim();
 const JWT_AUDIENCES = String(process.env.JWT_AUDIENCES || process.env.JWT_AUDIENCE || "")
@@ -50,7 +51,10 @@ function verifyAccessTokenOrThrow(token) {
   const secret = getJwtSecret();
   if (!secret) throw new Error("JWT secret missing");
   const key = getVerificationKey(readKid(token)) || secret;
-  return jwt.verify(token, key, buildVerifyOptions());
+  const payload = jwt.verify(token, key, buildVerifyOptions());
+  // Défi 2FA, ré-authentification : signés par nous, mais pas des sessions.
+  if (!isSessionToken(payload)) throw new jwt.JsonWebTokenError("not a session token");
+  return payload;
 }
 
 /**
