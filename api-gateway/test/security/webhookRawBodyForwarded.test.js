@@ -123,6 +123,19 @@ test("le chemin visé est celui que TX Core sert réellement", () => {
   );
 });
 
+test("l'adresse visée est à la racine de Tx-Core, avec ou sans /api/v1 dans la configuration", () => {
+  const { adresseDuRappel } = require("../../controllers/providerWebhooksController");
+  const cible = { rail: "mobilemoney", provider: "monerails" };
+  const attendue = "https://tx.example.com/webhooks/providers/mobilemoney/monerails";
+
+  for (const base of ["https://tx.example.com/api/v1", "https://tx.example.com/api/v1/", "https://tx.example.com", "https://tx.example.com/"]) {
+    assert.equal(adresseDuRappel(base, cible), attendue, base);
+  }
+
+  // Le relais passe par cette fonction, et Tx-Core sert bien ce chemin à sa racine.
+  assert.match(lire("controllers", "providerWebhooksController.js"), /const url = adresseDuRappel\(serviceUrl,/);
+});
+
 test("les deux routes héritées sans opérateur échouent en FERMETURE", () => {
   const routes = lire("routes", "providerWebhookRoutes.js");
 

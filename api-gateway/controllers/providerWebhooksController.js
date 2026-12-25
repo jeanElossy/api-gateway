@@ -198,6 +198,18 @@ function construireEnTetes(req, { rail, provider }) {
 }
 
 /**
+ * Le chemin servi par Tx-Core, monté à la RACINE du service et non sous `/api/v1`.
+ *
+ * `SERVICE_PAYNOVAL_URL` porte ce préfixe pour toutes les autres routes. Gardé ici, il
+ * faisait répondre 404 à chaque rappel (mesuré en ligne le 2026-12-25) : un dépôt payé
+ * n'était crédité qu'à la relecture, une demi-heure plus tard.
+ */
+function adresseDuRappel(serviceUrl, { rail, provider }) {
+  const racine = String(serviceUrl).replace(/\/+$/, "").replace(/\/api\/v\d+$/, "");
+  return `${racine}/webhooks/providers/${encodeURIComponent(rail)}/${encodeURIComponent(provider)}`;
+}
+
+/**
  * Le corps tel qu'il est arrivé. `express.raw()` en fait un `Buffer` ; on le
  * transmet sans le convertir, pour qu'aucun encodage intermédiaire ne s'y
  * glisse.
@@ -249,10 +261,7 @@ async function relayerVersTxCore(req, res, { rail, provider }) {
     });
   }
 
-  /* Le chemin EXACT servi par TX Core : api-paynoval/src/server.js:1239. */
-  const url = `${String(serviceUrl).replace(/\/+$/, "")}/webhooks/providers/${encodeURIComponent(
-    rail
-  )}/${encodeURIComponent(provider)}`;
+  const url = adresseDuRappel(serviceUrl, { rail, provider });
 
   let brut;
   try {
@@ -396,6 +405,7 @@ exports.visaDirectWebhook = chemainSansOperateur("card");
 
 /* Exportés pour les tests de garde. */
 exports.RAILS = RAILS;
+exports.adresseDuRappel = adresseDuRappel;
 exports.construireEnTetes = construireEnTetes;
 exports.EN_TETES_DE_SAUT = EN_TETES_DE_SAUT;
 exports.EN_TETES_RESERVES = EN_TETES_RESERVES;
