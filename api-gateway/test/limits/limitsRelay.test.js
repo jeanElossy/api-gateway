@@ -14,6 +14,7 @@ const read = (rel) => fs.readFileSync(path.join(__dirname, "../..", rel), "utf8"
 test("GET /api/v1/limits requires the user's JWT and relays to Tx-Core", () => {
   const src = read("routes/limitsRoutes.js");
   assert.match(src, /router\.get\("\/", protect, relayerVers\("\/api\/v1\/limits"\)\)/);
+  assert.match(src, /router\.get\("\/operator", protect, relayerVers\("\/api\/v1\/limits\/operator"\)\)/);
   assert.doesNotMatch(src, /router\.(post|put|patch|delete)\(/, "the client only reads its limits");
 });
 
