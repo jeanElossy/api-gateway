@@ -108,6 +108,10 @@ function enTetesTransmis(req) {
  * `/api/v1/fees` relaie `/simulate` vers `<prefixeCible>/simulate` sans qu'on
  * ait à énumérer les chemins des deux côtés — une énumération en double finit
  * toujours par diverger.
+ *
+ * ⚠️ `prefixeCible` s'arrête donc AVANT le chemin de la route : l'y répéter le
+ * doublait (`/limits/operator/operator`, 404 — codes promo et montants de
+ * l'opérateur, corrigé le 2026-12-26). Garde : `test/relayPaths.test.js`.
  */
 function relayerVers(prefixeCible) {
   return async function relais(req, res) {
