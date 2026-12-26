@@ -22,8 +22,9 @@ const config = require("../src/config");
 const pricingCtrl = require("../controllers/pricingController");
 const { relayerVers } = require("../src/services/txCoreRelay");
 
-const relaisFees = relayerVers("/api/v1/fees");
-const relaisTaux = relayerVers("/api/v1/exchange-rates");
+// Le relais ajoute le chemin de la route : `/fees/simulate` → `/api/v1/fees/simulate`.
+const relaisFees = relayerVers("/api/v1");
+const relaisTaux = relayerVers("/api/v1");
 
 /**
  * Public read-only endpoints (HMAC signed) mounted at:

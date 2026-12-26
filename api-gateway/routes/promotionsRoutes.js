@@ -10,6 +10,6 @@ const protect = authMod.protect || authMod.authMiddleware || authMod;
 
 const { relayerVers } = require("../src/services/txCoreRelay");
 
-router.post("/preview", protect, relayerVers("/api/v1/promotions/preview"));
+router.post("/preview", protect, relayerVers("/api/v1/promotions"));
 
 module.exports = router;

@@ -20,6 +20,6 @@ const { relayerVers } = require("../src/services/txCoreRelay");
 router.get("/", protect, relayerVers("/api/v1/limits"));
 
 // Montant minimum et maximum de l'opérateur mobile money choisi (2026-12-25).
-router.get("/operator", protect, relayerVers("/api/v1/limits/operator"));
+router.get("/operator", protect, relayerVers("/api/v1/limits"));
 
 module.exports = router;
