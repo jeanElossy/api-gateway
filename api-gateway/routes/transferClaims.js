@@ -23,7 +23,7 @@ const { appelerTxCore } = require("../src/services/transactions/txCore");
 
 const router = express.Router();
 
-const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const TOKEN = /^[A-Za-z0-9]{16}$/;
 const CODE = /^\d{6}$/;
 
 const perIp = (name, max) =>
