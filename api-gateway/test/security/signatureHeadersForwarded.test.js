@@ -28,3 +28,12 @@ test("malformed signature headers are not relayed", () => {
   const out = auditForwardHeaders(req({ "x-paynoval-signature": "not base64 !", "x-paynoval-signature-ts": "x" }));
   assert.equal(out["x-paynoval-signature"], undefined);
 });
+
+test("⚠️ la sorte de signature traverse la passerelle, et une valeur inconnue ne passe pas", () => {
+  const signed = { "x-paynoval-signature": "A".repeat(88), "x-paynoval-signature-ts": "1800000000000" };
+  const kind = (value) => auditForwardHeaders(req({ ...signed, "x-paynoval-signature-kind": value }))["x-paynoval-signature-kind"];
+  assert.equal(kind("code"), "code");
+  assert.equal(kind(undefined), undefined);
+  assert.equal(kind("biometric"), undefined);
+  assert.equal(auditForwardHeaders(req({ "x-paynoval-signature-kind": "code" }))["x-paynoval-signature-kind"], undefined);
+});

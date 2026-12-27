@@ -173,6 +173,8 @@ function pickSignatureHeaders(req) {
   return {
     "x-paynoval-signature": signature,
     "x-paynoval-signature-ts": timestamp,
+    // Paiement confirmé par le code PayNoval et non par la biométrie : Tx-Core vérifie une autre clé.
+    ...(req.headers["x-paynoval-signature-kind"] === "code" ? { "x-paynoval-signature-kind": "code" } : {}),
   };
 }
 
