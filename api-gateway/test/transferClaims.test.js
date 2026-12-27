@@ -22,13 +22,48 @@ test("route publique, montée et ouverte sans JWT", () => {
 
 test("liste fermée de champs, bornés ; limite par adresse IP sur chaque route", () => {
   const r = read("routes/transferClaims.js");
-  assert.match(r, /const TOKEN = \/\^\[A-Za-z0-9_-\]\{43\}\$\//);
   assert.match(r, /const CODE = \/\^\\d\{6\}\$\//);
   assert.match(r, /answer\.length > 200/);
   for (const action of ["inspect", "code", "claim", "refuse"]) {
     assert.match(r, new RegExp(`router\\.post\\("/${action}", perIp\\(`), action);
   }
   assert.match(r, /Cache-Control", "no-store"/);
+});
+
+test("le vrai routeur relaie un jeton de 16 lettres et chiffres, et rien d'autre", async (t) => {
+  // Module factice posé AVANT le routeur : le vrai charge la configuration et le réseau.
+  const txCorePath = require.resolve("../src/services/transactions/txCore");
+  const relayed = [];
+  const appelerTxCore = async ({ chemin, body }) => {
+    relayed.push({ chemin, body });
+    return { status: 200, body: { success: true } };
+  };
+  require.cache[txCorePath] = { id: txCorePath, filename: txCorePath, loaded: true, exports: { appelerTxCore } };
+  const app = require("express")();
+  app.use("/claims", require("../routes/transferClaims"));
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, "127.0.0.1", () => resolve(s));
+  });
+  t.after(() => {
+    server.close();
+    delete require.cache[txCorePath];
+  });
+
+  const inspect = async (token) =>
+    (
+      await fetch(`http://127.0.0.1:${server.address().port}/claims/inspect`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token }),
+      })
+    ).status;
+
+  const token = "K7mQx9TbWc4RvN2h";
+  assert.equal(await inspect(token), 200);
+  for (const bad of ["", token + "x", token.slice(1), token.slice(1) + "-", "x".repeat(43)]) {
+    assert.equal(await inspect(bad), 400, bad);
+  }
+  assert.deepEqual(relayed, [{ chemin: "/transfer-claims/inspect", body: { token } }]);
 });
 
 test("jamais journalisé : jeton, code, réponse", () => {
