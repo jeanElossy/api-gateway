@@ -1480,24 +1480,42 @@ const OPEN_PREFIX = [
 /** Conservé pour compatibilité de lecture : plus aucun code ne doit s'en servir. */
 const openEndpoints = [...OPEN_EXACT, ...OPEN_PREFIX];
 
-function isOpenPath(path) {
+/**
+ * Lectures publiques à identifiant (2026-12-30) : la photo d'un compte est chargée par une balise
+ * `<img>`, et une annonce s'affiche avant la connexion. Méthode et forme exactes, rien d'autre.
+ */
+const OPEN_PATTERNS = [
+  { method: "GET", path: /^\/api\/v1\/users\/[0-9a-f]{24}\/avatar$/i },
+  { method: "GET", path: /^\/api\/v1\/announcements\/[0-9a-f]{24}$/i },
+  { method: "POST", path: /^\/api\/v1\/announcements\/[0-9a-f]{24}\/track$/i },
+];
+
+/** `..`, même encodé : un relais peut le résoudre vers une route protégée. */
+const DOT_SEGMENT = /(^|\/|%2f)(\.|%2e){1,2}(\/|%2f|$)/i;
+
+function isOpenRequest({ method, path }) {
+  if (DOT_SEGMENT.test(path)) return false;
   if (OPEN_EXACT.includes(path)) return true;
-  return OPEN_PREFIX.some((e) => path === e || path.startsWith(e + "/"));
+  if (OPEN_PREFIX.some((e) => path === e || path.startsWith(e + "/"))) return true;
+  return OPEN_PATTERNS.some((e) => e.method === method && e.path.test(path));
 }
 
 /**
- * Bascule de durcissement.
+ * FERMÉE PAR DÉFAUT (2026-12-30) : hors des listes ci-dessus, une requête sans jeton valable est
+ * refusée ici, et chaque service revérifie derrière. Une route oubliée échoue fermée.
  *
- * `false` (défaut) = REPORT-ONLY : le comportement actuel est conservé et les
- * chemins qui *auraient* été bloqués sont journalisés. Cela permet de constituer
- * l'inventaire réel du trafic avant de verrouiller, sans risquer de couper un
- * parcours public non recensé — même logique qu'un CSP en report-only.
- *
- * `true` = la barrière refuse réellement. À activer une fois les logs
- * `[AUTH-BARRIER][REPORT]` silencieux en préproduction.
+ * `AUTH_BARRIER_STRICT=false` rouvre l'observation (rien n'est refusé, tout est journalisé) sans
+ * redéployer : secours si un parcours public manquait à la liste. Toute autre valeur ferme.
  */
 const AUTH_BARRIER_STRICT =
-  String(process.env.AUTH_BARRIER_STRICT || "").toLowerCase() === "true";
+  String(process.env.AUTH_BARRIER_STRICT || "").trim().toLowerCase() !== "false";
+
+if (!AUTH_BARRIER_STRICT) {
+  logger.warn(
+    "[AUTH-BARRIER] OUVERTE (AUTH_BARRIER_STRICT=false) : une route /api/v1 oubliée passe sans jeton. " +
+      "Retirer la variable pour refermer."
+  );
+}
 
 /**
  * Le mode observation ne doit journaliser QUE ce qui casserait réellement.
@@ -1525,7 +1543,7 @@ function hasUsableCredential(req) {
 }
 
 app.use((req, res, next) => {
-  if (isOpenPath(req.path)) return next();
+  if (isOpenRequest(req)) return next();
 
   if (!AUTH_BARRIER_STRICT) {
     // L'ancienne évaluation laissait tout /api/v1/* passer : on ne change pas
@@ -1536,7 +1554,7 @@ app.use((req, res, next) => {
       if (!hasUsableCredential(req)) {
         logger.warn(
           `[AUTH-BARRIER][WOULD-BLOCK] ${req.method} ${req.path} — sans identifiant, ` +
-            `cette requête sera REFUSÉE quand AUTH_BARRIER_STRICT=true`
+            `cette requête serait REFUSÉE barrière fermée`
         );
       }
 
