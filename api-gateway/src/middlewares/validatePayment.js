@@ -4,6 +4,12 @@ const { getClientIp } = require("../utils/clientIp");
 const Joi = require('joi');
 const logger = require('../logger');
 
+/**
+ * Le nom d'un invité s'affiche aux autres participants : un lien ou du HTML y
+ * servirait à les tromper.
+ */
+const payerName = Joi.string().pattern(/[<>]|:\/\/|www\./i, { name: 'un nom, sans lien', invert: true });
+
 // 🧩 Champs communs pour le contexte "cagnotte"
 const commonMetaFields = {
   // Permet de taguer le paiement comme étant lié à une cagnotte
@@ -16,7 +22,7 @@ const commonMetaFields = {
   cagnotteCode: Joi.string().max(64).optional(),
 
   // Nom du contributeur pour l’affichage dans la cagnotte
-  donorName: Joi.string().max(128).optional(),
+  donorName: payerName.max(128).optional(),
 };
 
 // Schémas de validation par provider
@@ -51,7 +57,7 @@ const mobileMoneyPaymentSchema = Joi.object({
   currency: Joi.string().min(3).max(4).uppercase().required(),
   phoneNumber: Joi.string().pattern(/^[0-9+]{8,16}$/).required(),
   operator: Joi.string().valid('orange', 'mtn', 'moov', 'wave').required(),
-  recipientName: Joi.string().max(64).optional(),
+  recipientName: payerName.max(64).optional(),
   country: Joi.string().max(32).required(),
 });
 
