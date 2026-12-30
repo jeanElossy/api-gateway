@@ -214,7 +214,21 @@ const REFUS_ELIGIBILITE = Object.freeze({
   CAGNOTTE_MISMATCH: "Le code et l'identifiant de cagnotte ne correspondent pas.",
   CURRENCY_NOT_SUPPORTED: "Devise de paiement non acceptée.",
   VAULT_MISSING: "Cette cagnotte ne peut pas recevoir de paiement pour le moment.",
+  AMOUNT_BELOW_MINIMUM: "Ce montant est inférieur au minimum accepté par cette cagnotte.",
+  AMOUNT_ABOVE_MAXIMUM: "Ce montant dépasse le maximum accepté par cette cagnotte.",
+  AMOUNT_TOO_LOW_AFTER_FEES: "Montant trop faible : rien n'arriverait dans la cagnotte.",
 });
+
+/** Codes que la page de contribution sait expliquer ; les autres restent génériques. */
+const CODES_TRANSMIS = Object.freeze([
+  "GOAL_EXCEEDED",
+  "GOAL_REACHED",
+  "CAGNOTTE_NOT_ACTIVE",
+  "CAGNOTTE_NOT_STARTED",
+  "AMOUNT_BELOW_MINIMUM",
+  "AMOUNT_ABOVE_MAXIMUM",
+  "AMOUNT_TOO_LOW_AFTER_FEES",
+]);
 
 /** PURE — traduit la réponse du backend en décision de relais. */
 function interpreterEligibilite(reponse) {
@@ -235,7 +249,7 @@ function interpreterEligibilite(reponse) {
 
   if (d.eligible !== true) {
     const raison = String(d.code || "CAGNOTTE_NOT_ACTIVE");
-    const code = ["GOAL_EXCEEDED", "GOAL_REACHED", "CAGNOTTE_NOT_ACTIVE", "CAGNOTTE_NOT_STARTED"].includes(raison)
+    const code = CODES_TRANSMIS.includes(raison)
       ? raison
       : "GUEST_PAYMENT_DISABLED";
 
@@ -248,6 +262,8 @@ function interpreterEligibilite(reponse) {
         reason: raison,
         ...(d.remaining != null ? { remaining: d.remaining } : {}),
         ...(d.currency ? { currency: d.currency } : {}),
+        ...(d.minAmount != null ? { minAmount: d.minAmount } : {}),
+        ...(d.maxAmount != null ? { maxAmount: d.maxAmount } : {}),
       },
     };
   }
@@ -272,7 +288,7 @@ function jetonPrincipal() {
   return String(process.env.PRINCIPAL_INTERNAL_TOKEN || process.env.INTERNAL_TOKEN || "").trim();
 }
 
-async function verifierEligibiliteInvite({ corps, reqId, http = axios }) {
+async function verifierEligibiliteInvite({ corps, reqId, rail, provider, http = axios }) {
   const code = String(corps.cagnotteCode || "").trim();
 
   if (!code) {
@@ -303,6 +319,7 @@ async function verifierEligibiliteInvite({ corps, reqId, http = axios }) {
         ...(corps.cagnotteId ? { cagnotteId: String(corps.cagnotteId) } : {}),
         ...(Number(corps.amount) > 0 ? { amount: Number(corps.amount) } : {}),
         ...(corps.currency ? { currency: String(corps.currency).toUpperCase() } : {}),
+        ...(rail && provider ? { rail, provider } : {}),
       },
       timeout: 10_000,
       validateStatus: () => true,
@@ -316,6 +333,7 @@ async function verifierEligibiliteInvite({ corps, reqId, http = axios }) {
 }
 
 exports.interpreterEligibilite = interpreterEligibilite;
+exports.verifierEligibiliteInvite = verifierEligibiliteInvite;
 
 exports.handlePayment = async (req, res) => {
   const corps = req.body || {};
@@ -416,7 +434,7 @@ exports.handlePayment = async (req, res) => {
   }
 
   /* ── 4 bis. ÉLIGIBILITÉ DE LA CAGNOTTE, AVANT TOUT PRÉLÈVEMENT ─────────── */
-  const eligibilite = await verifierEligibiliteInvite({ corps, reqId });
+  const eligibilite = await verifierEligibiliteInvite({ corps, reqId, rail: route.rail, provider: route.provider });
 
   if (!eligibilite.ok) {
     logger.warn("[PAY] paiement invité refusé par le backend principal", { code: eligibilite.code, reqId });
