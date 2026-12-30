@@ -60,7 +60,7 @@ Conséquences quand on ajoute un endpoint :
 - Touche à Mongo → ajouter son préfixe dans `mongoRequiredPrefixes[]` pour renvoyer une 500 propre au lieu de rester bloqué quand la base est down.
 - Les réponses d'erreur/429/502 rappellent `setCorsHeaders(req, res)` car elles répondent en dehors du middleware `cors()`. À conserver lors de l'ajout de nouveaux gestionnaires terminaux.
 
-## Barrière d'authentification — refus par défaut, en deux temps
+## Barrière d'authentification — refus par défaut
 
 L'ancienne liste mélangeait deux natures de règles dans un seul tableau évalué en préfixe. L'entrée `"/api/v1"` faisait passer **tout** `/api/v1/*` : la barrière ne filtrait plus rien. Aucune porte n'était réellement ouverte (chaque routeur natif réapplique son garde, et le proxy fait réauthentifier le principal), mais la défense en profondeur était réduite à une seule couche.
 
@@ -69,11 +69,11 @@ Corrigé en `24714a7`. Deux tableaux distincts dans [src/app.js](src/app.js) :
 - `OPEN_EXACT` — ouvert pour **ce chemin seulement** (racines d'information : `/`, `/api/v1`, `/healthz`, `/status`, `/openapi.json`).
 - `OPEN_PREFIX` — ouvert pour ce chemin **et tout son sous-arbre**.
 
+- `OPEN_PATTERNS` — ouvert pour **cette méthode et cette forme exactes** (2026-12-30) : photo d'un compte (balise `<img>`), détail et suivi d'une annonce. Un chemin contenant `..`, même encodé, n'est jamais public.
+
 ### Bascule `AUTH_BARRIER_STRICT`
 
-`false` par défaut = **report-only** : le comportement historique est conservé, et tout chemin qui *aurait* été bloqué est journalisé en `[AUTH-BARRIER][REPORT]`. Même logique qu'un CSP en report-only — on constitue l'inventaire du trafic réel avant de verrouiller.
-
-**La protection est donc inerte tant que la variable n'est pas passée à `true`.**
+**Fermée par défaut depuis le 2026-12-30** : hors des listes, une requête sans jeton valable reçoit 401 à la passerelle. `AUTH_BARRIER_STRICT=false` rouvre l'observation (rien n'est refusé, tout est journalisé en `[AUTH-BARRIER][WOULD-BLOCK]`) : secours sans redéploiement, annoncé au démarrage. Garde : `test/security/authBarrierClosed.test.js` (vraie application, faux backend).
 
 Inventaire des appels **sans jeton**, corrigé le 2026-08-12 après lecture des logs réels :
 
@@ -85,7 +85,7 @@ Inventaire des appels **sans jeton**, corrigé le 2026-08-12 après lecture des 
 
 > ⚠️ **Piège qui a fait échouer un premier inventaire.** Le mobile a **deux** instances axios sans jeton : `publicApi` n'a *aucun* intercepteur d'authentification, et sa liste d'appels n'apparaît nulle part dans le tableau `publicPaths` (qui ne concerne que `txApi`). Vérifier les deux.
 
-`/api/v1/announcements` est en `OPEN_EXACT` et non en préfixe : `/api/v1/announcements/:id/seen` reste protégé.
+`/api/v1/announcements` est en `OPEN_EXACT` et non en préfixe : `/api/v1/announcements/:id/seen` reste protégé. `GET /announcements/:id` et `POST /announcements/:id/track` passent par `OPEN_PATTERNS`.
 
 **Dette de sécurité soldée le 2026-08-12** — `/api/v1/users/avatar-by-email` a figuré dans cette allowlist, au motif erroné qu'elle servait l'écran de connexion. Vérification faite, ses deux appelants (`addPaynoval.js`, `transaction-review.js`) sont post-connexion : il n'y avait aucun arbitrage produit à rendre, seulement un oubli. La route est **retirée de l'allowlist**, le mobile l'appelle désormais via `api` (avec jeton), et le backend la passe derrière `protect` + un limiteur par compte.
 
@@ -93,7 +93,7 @@ Sa voisine `/api/v1/users/info-by-email` était publique elle aussi et fuyait bi
 
 Conséquence pour tester : un appel sans jeton sur ces deux routes est désormais rejeté **par le gateway**, avant tout proxy. Un `401` obtenu ici ne prouve donc rien sur le `protect` du backend — pour valider les deux couches, viser aussi le backend en direct.
 
-**Avant de basculer** : laisser tourner en report-only le temps d'un cycle d'usage réel et vérifier que les logs `[AUTH-BARRIER][WOULD-BLOCK]` sont silencieux. Ces logs ne signalent que les requêtes **sans identifiant exploitable** — les seules qui casseraient. Une première version journalisait tout chemin hors allowlist, y compris les requêtes authentifiées : des milliers de lignes de bruit, inexploitables.
+**Nouvelle route appelée sans jeton** : l'ajouter à l'une des listes ET au test, sinon elle répond 401 dès le premier appel.
 
 ## Authentification : trois identifiants distincts
 
