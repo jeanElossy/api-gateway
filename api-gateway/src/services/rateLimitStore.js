@@ -75,6 +75,7 @@
 
 const { createResilientStore } = require("./resilientStore");
 const {
+  COMMAND_TIMEOUT_MS,
   closeOfflineQueueWhenReady,
   neutralizeScriptLoadRejections,
 } = require("./redisStoreSafety");
@@ -310,6 +311,7 @@ function buildClient(url, { Redis, logger }) {
     enableOfflineQueue: true,
 
     maxRetriesPerRequest: 2,
+    commandTimeout: COMMAND_TIMEOUT_MS,
     connectTimeout: 5000,
     keepAlive: 30000,
 
@@ -317,8 +319,8 @@ function buildClient(url, { Redis, logger }) {
     ...(url.startsWith("rediss://") ? { tls: {} } : {}),
   });
 
-  // Ferme la file d'attente hors ligne dès la première connexion établie.
-  closeOfflineQueueWhenReady(client, { logger });
+  // Ferme la file d'attente hors ligne dès la première connexion, réussie ou non.
+  closeOfflineQueueWhenReady(client, { logger, failFast: true });
 
   /**
    * ⚠️ Un `error` sans écouteur sur un client ioredis fait tomber le processus.
