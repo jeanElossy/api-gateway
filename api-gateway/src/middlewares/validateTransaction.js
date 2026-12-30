@@ -354,7 +354,16 @@ const outboundChallengeSchema = {
 const initiateSchemas = {
   paynoval: Joi.object({
     ...baseInitiateSchema,
-    toEmail: Joi.string().email().required(),
+    /**
+     * Destinataire désigné par son COMPTE (2026-12-29) : `recipientInfo.receiverId`, rendu par la
+     * recherche, suffit ; Tx-Core lit l'e-mail lui-même (`middleware/resolveRecipientAccount.js`).
+     * L'app n'a donc plus à le connaître. Sans identifiant (app plus ancienne), l'e-mail reste exigé.
+     */
+    toEmail: Joi.string().email().when("recipientInfo.receiverId", {
+      is: Joi.string().hex().length(24).required(),
+      then: Joi.optional(),
+      otherwise: Joi.required(),
+    }),
     message: Joi.string().max(256).optional(),
     question: Joi.string().max(128).required(),
     securityQuestion: Joi.string().max(128).optional(),
